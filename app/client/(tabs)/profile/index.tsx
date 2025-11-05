@@ -1,16 +1,18 @@
 import { ProfilePhotoEditor } from "@/components/custom/profile/ProfilePhotoEditor";
 import { Text } from "@/components/ui/text";
+import { useNotifications } from "@/hooks/example/notificatons/useNotification";
 import { useLogout } from "@/hooks/useLogout";
 import { cn } from "@/lib/utils";
-import { useAuth } from "@/providers/AuthProvider";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { useColorScheme } from "nativewind";
-import React, { useState } from "react";
+import { useState } from "react";
+
 import {
   ActivityIndicator,
   Alert,
+  Linking,
   RefreshControl,
   ScrollView,
   TouchableOpacity,
@@ -33,16 +35,36 @@ interface MenuSection {
 }
 
 export default function ProfileScreen() {
-  const { user } = useAuth();
+  const { unreadCount, refetch } = useNotifications();
   const { logout, loading: logoutLoading } = useLogout();
   const { colorScheme } = useColorScheme();
   const [refreshing, setRefreshing] = useState(false);
 
   const onRefresh = async () => {
     setRefreshing(true);
+    await refetch(); // 👈 recarga notificaciones también
     // Aquí puedes agregar lógica para recargar datos del perfil
     await new Promise((resolve) => setTimeout(resolve, 1000));
     setRefreshing(false);
+  };
+
+  const openWhatsAppSupport = async () => {
+    const phoneNumber = "+593993847289"; // 👉 Reemplaza con tu número real (con código de país)
+    const message = encodeURIComponent(
+      "¡Hola! Necesito ayuda con mi cuenta o tengo una consulta sobre la app."
+    );
+
+    const url = `https://wa.me/${phoneNumber}?text=${message}`;
+
+    const supported = await Linking.canOpenURL(url);
+    if (supported) {
+      await Linking.openURL(url);
+    } else {
+      Alert.alert(
+        "WhatsApp no disponible",
+        "No se pudo abrir WhatsApp. Por favor verifica que esté instalado en tu dispositivo."
+      );
+    }
   };
 
   const handleMenuPress = (title: string) => {
@@ -95,14 +117,16 @@ export default function ProfileScreen() {
           icon: "shield-checkmark-outline",
           title: "Privacidad y seguridad",
           subtitle: "Administra tu cuenta y seguridad",
-          onPress: () => handleMenuPress("Privacidad y seguridad"),
+          onPress: () =>
+            router.push("/client/modal/private/PrivacyAndSecurityScreen"),
         },
         {
           icon: "notifications-outline",
           title: "Notificaciones",
           subtitle: "Configura tus preferencias",
-          onPress: () => handleMenuPress("Notificaciones"),
-          badge: "3",
+          onPress: () =>
+            router.push("/client/modal/notifications/notificationScreen"),
+          badge: unreadCount > 0 ? unreadCount : undefined,
         },
       ],
     },
@@ -113,14 +137,15 @@ export default function ProfileScreen() {
           icon: "card-outline",
           title: "Métodos de pago",
           subtitle: "Gestiona tus formas de pago",
-          onPress: () => handleMenuPress("Métodos de pago"),
+          onPress: () =>
+            router.push("/client/modal/payment/PaymentMethodsScreen"),
         },
-        {
-          icon: "receipt-outline",
-          title: "Historial de pagos",
-          subtitle: "Revisa tus transacciones",
-          onPress: () => handleMenuPress("Historial de pagos"),
-        },
+        // {
+        //   icon: "receipt-outline",
+        //   title: "Historial de pagos",
+        //   subtitle: "Revisa tus transacciones",
+        //   onPress: () => handleMenuPress("Historial de pagos"),
+        // },
       ],
     },
     {
@@ -130,19 +155,21 @@ export default function ProfileScreen() {
           icon: "help-circle-outline",
           title: "Ayuda y soporte",
           subtitle: "Obtén ayuda o contacta soporte",
-          onPress: () => handleMenuPress("Ayuda y soporte"),
+          onPress: () => openWhatsAppSupport(),
         },
+
         {
           icon: "document-text-outline",
           title: "Términos y condiciones",
           subtitle: "Lee nuestros términos",
-          onPress: () => handleMenuPress("Términos y condiciones"),
+          onPress: () =>
+            router.push("/client/modal/terms/TermsAndConditionsScreen"),
         },
         {
           icon: "information-circle-outline",
           title: "Acerca de",
           subtitle: "Información de la aplicación",
-          onPress: () => handleMenuPress("Acerca de"),
+          onPress: () => router.push("/client/modal/about/AboutScreen"),
         },
       ],
     },
@@ -205,7 +232,7 @@ export default function ProfileScreen() {
           {/* Avatar */}
           <View className="mb-2">
             <ProfilePhotoEditor
-            showName={true}
+              showName={true}
               camera={false}
               size="lg"
               onPhotoUpdated={(newUrl) => {

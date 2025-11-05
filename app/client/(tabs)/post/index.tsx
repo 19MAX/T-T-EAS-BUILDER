@@ -30,7 +30,7 @@ const Index = () => {
         href={routes.ofertas.misofertas}
       />
 
-      <CardHorizontal
+      {/* <CardHorizontal
         title="Solicitar Servicio"
         description="Solicita un servicio que no esté en el catálogo"
         iconName="construct"
@@ -40,7 +40,7 @@ const Index = () => {
         title="Mis solicitudes"
         description="Mira el estado de tus solicitudes de servicios"
         iconName="document-text"
-      />
+      /> */}
 
       </View>
     </ScrollView>

@@ -1,7 +1,6 @@
 import { Category } from "@/components/custom/categoryButtonsCustom";
 import { CustomHomeHeader } from "@/components/custom/headerCustom";
 import { OfertaCardList } from "@/components/custom/OfertaCard";
-import { OfertasDestacadas } from "@/components/custom/offerts/offertsList";
 import { SectionHeader } from "@/components/custom/SectionHeader";
 import { Oferta, useOffers } from "@/hooks/useOffers";
 import { router } from "expo-router";
@@ -12,6 +11,9 @@ export default function HomeScreen() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("1");
   const { ofertas, loading, error } = useOffers();
+  // Ordenar las ofertas
+  const ofertasPopulares = [...(ofertas || [])].reverse(); // Último → primero
+  const ofertasNuevas = [...(ofertas || [])]; // Primero → último (orden normal)
 
   const handleOfertaPress = (oferta: Oferta) => {
     console.log("Oferta seleccionada:", oferta);
@@ -25,8 +27,9 @@ export default function HomeScreen() {
   };
 
   const handleNotificationPress = () => {
-    console.log("Notificaciones presionadas");
+    // console.log("Notificaciones presionadas");
     // navigation.navigate('Notifications');
+    router.push("/client/modal/notifications/notificationScreen");
   };
 
   const handleCreditsPress = () => {
@@ -66,11 +69,11 @@ export default function HomeScreen() {
           className="my-4"
         />
         <OfertaCardList
-          ofertas={ofertas}
+          ofertas={ofertasPopulares}
           variant="vertical"
           onOfertaPress={handleOfertaPress}
           isLoading={loading}
-          skeletonCount={3} // Cantidad de skeletons a mostrar
+          skeletonCount={3}
         />
 
         {/* Sección de Nuevos Anuncios */}
@@ -80,14 +83,14 @@ export default function HomeScreen() {
           className="mt-6 mb-4"
         />
         <OfertaCardList
-          ofertas={ofertas}
+          ofertas={ofertasNuevas}
           variant="horizontal"
           onOfertaPress={handleOfertaPress}
           isLoading={loading}
           skeletonCount={5}
         />
 
-        <OfertasDestacadas onOfertaPress={handleOfertaPress} />
+        {/* <OfertasDestacadas onOfertaPress={handleOfertaPress} /> */}
 
         {/* Espacio al final para el bottom tab */}
         <View className="h-8" />

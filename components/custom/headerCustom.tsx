@@ -1,4 +1,5 @@
 import { Text } from "@/components/ui/text";
+import { useNotifications } from "@/hooks/example/notificatons/useNotification";
 import { useUserCredits } from "@/hooks/profile/useUserProfile";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
@@ -34,6 +35,7 @@ export function CustomHomeHeader({
   const { credits, loading: isLoadingCredits } = useUserCredits();
 
   const isDark = colorScheme === "dark";
+  const { unreadCount } = useNotifications();
 
   const handleSearchChange = (text: string) => {
     setSearchText(text);
@@ -62,13 +64,16 @@ export function CustomHomeHeader({
                 size={22}
                 color={colorScheme === "dark" ? "#000000" : "#ffffff"}
               />
-              {/* Badge de notificaciones */}
-              <View className="absolute -top-0 -right-0">
-                <Badge
-                  className="min-w-3 h-3 p-0 m-0 rounded-full bg-green-600"
-                  variant="default"
-                />
-              </View>
+
+              {/* Badge verde solo si hay notificaciones pendientes */}
+              {unreadCount > 0 && (
+                <View className="absolute -top-0 -right-0">
+                  <Badge
+                    className="min-w-3 h-3 p-0 m-0 rounded-full bg-green-600"
+                    variant="default"
+                  />
+                </View>
+              )}
             </TouchableOpacity>
 
             {/* Indicador de Créditos */}
@@ -122,9 +127,7 @@ export function CustomHomeHeader({
             }}
           />
 
-          <Pressable
-            onPress={() => router.push("/client/(tabs)/search")}
-          >
+          <Pressable onPress={() => router.push("/client/(tabs)/search")}>
             <TextInput
               className={`w-full ${
                 isDark ? "bg-card text-white" : "bg-white text-gray-900"

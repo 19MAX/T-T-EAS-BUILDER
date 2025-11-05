@@ -1,13 +1,22 @@
-// app/client/offerts/[id].tsx (ACTUALIZADO)
+// app/client/offerts/[id].tsx
 import { ImageViewer } from "@/components/custom/imageViewer";
 import OfferOwnerBar from "@/components/custom/OfferOwnerBar";
 import OfferContactBar from "@/components/skeltons/oferts/details/OfferContactBar";
 import { OfferDetailContent } from "@/components/skeltons/oferts/details/OfferDetailContent";
 import { OfferDetailHeader } from "@/components/skeltons/oferts/details/OfferDetailHeader";
 import { OfferDetailSkeleton } from "@/components/skeltons/oferts/details/OfferDetailSkeleton";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
-import { useConsumeCredit } from "@/hooks/credits/useConsumeCredit";
+import { useCredits } from "@/hooks/example/useCredits";
 import {
   useDeleteOferta,
   useOfferDetail,
@@ -24,6 +33,7 @@ import { useColorScheme } from "nativewind";
 import { useState } from "react";
 import {
   Image,
+  Linking,
   NativeScrollEvent,
   NativeSyntheticEvent,
   RefreshControl,
@@ -46,22 +56,24 @@ export default function OfferDetailScreen() {
   const [imageViewerVisible, setImageViewerVisible] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
+  const [showContactDialog, setShowContactDialog] = useState(false);
 
-  // Hook para consumir crédito
+  // Hook para manejar créditos
   const {
-    loading: creditLoading,
-    error: creditError,
-    success: creditSuccess,
-    message: creditMessage,
+    consumeLoading,
+    contactNumber,
     consumeCredit,
-    resetState,
-  } = useConsumeCredit(
-    () => {
-      toast.success("Crédito usado exitosamente");
-      resetState();
+    resetConsumeState,
+  } = useCredits(
+    undefined,
+    undefined,
+    (contactNumber) => {
+      // Al consumir exitosamente, mostrar el diálogo con el número
+      setShowContactDialog(true);
     },
     (error) => {
       toast.error(error || "Error al usar crédito");
+      resetConsumeState();
     }
   );
 
@@ -95,8 +107,35 @@ export default function OfferDetailScreen() {
       toast.error("Usuario no autenticado");
       return;
     }
+
+    if (!oferta?.usuario) {
+      toast.error("Datos del trabajador no disponibles");
+      return;
+    }
+
     const clienteId = user.id;
-    await consumeCredit(clienteId);
+
+    // Construir el payload con los datos del trabajador
+    const payload = {
+      ci: oferta.usuario.ci || "",
+      nombreCompleto: oferta.usuario.nombreCompleto || "",
+      email: oferta.usuario.email || "",
+      numeroContacto: oferta.usuario.numeroContacto || "",
+      urlFoto: oferta.usuario.urlFoto || null,
+    };
+
+    await consumeCredit(clienteId, payload);
+  };
+
+  const handleCallContact = () => {
+    if (contactNumber) {
+      Linking.openURL(`tel:${contactNumber}`);
+    }
+  };
+
+  const handleCloseDialog = () => {
+    setShowContactDialog(false);
+    resetConsumeState();
   };
 
   const handlePauseOferta = async (ofertaId: string) => {
@@ -239,6 +278,7 @@ export default function OfferDetailScreen() {
           colorScheme={colorScheme}
         />
       </ScrollView>
+
       {esMiOferta ? (
         <OfferOwnerBar
           onEdit={() => handleEditPress(oferta.id!)}
@@ -250,18 +290,52 @@ export default function OfferDetailScreen() {
         />
       ) : (
         <OfferContactBar
-          creditLoading={creditLoading}
-          creditSuccess={creditSuccess}
-          creditError={creditError}
-          creditMessage={creditMessage}
+          creditLoading={consumeLoading}
+          creditSuccess={false}
+          creditError={null}
+          creditMessage={null}
           onConfirm={handleContactPress}
         />
       )}
+
       <ImageViewer
         visible={imageViewerVisible}
         imageUri={oferta.imagenUrl ?? ""}
         onClose={() => setImageViewerVisible(false)}
       />
+
+      {/* AlertDialog para mostrar el número de contacto */}
+      <AlertDialog open={showContactDialog} onOpenChange={setShowContactDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¡Crédito Usado Exitosamente!</AlertDialogTitle>
+            <AlertDialogDescription>
+              Has usado un crédito para contactar a este trabajador. Aquí está su número de contacto:
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          
+          <View className="py-4 items-center">
+            <View className="flex-row items-center gap-2 bg-green-50 dark:bg-green-900/20 px-4 py-3 rounded-lg">
+              <Ionicons name="call" size={24} color="#10b981" />
+              <Text className="text-xl font-bold text-green-600 dark:text-green-400">
+                {contactNumber}
+              </Text>
+            </View>
+          </View>
+
+          <AlertDialogFooter>
+            <AlertDialogAction onPress={handleCallContact}>
+              <View className="flex-row items-center gap-2">
+                <Ionicons name="call-outline" size={18} color="white" />
+                <Text className="text-white font-semibold">Llamar Ahora</Text>
+              </View>
+            </AlertDialogAction>
+            <Button variant="outline" onPress={handleCloseDialog} className="mt-2">
+              <Text>Cerrar</Text>
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </View>
   );
 }
